@@ -1,9 +1,11 @@
 # Reusable docs quality gate: blocks PR merge on any lint finding (errors and warnings).
-# Implements: structure-lint (blocking), traceability-warning (non-blocking),
-#             and auto-docs (regenerates /docs with Claude when the lint fails).
+# Implements: structure-lint (blocking) and traceability-warning (non-blocking).
 #
-# Ported verbatim from mad (.github/workflows/docs-validate.yml),
-# parameterized by `service_slug` and sourced from the shared living-docs package.
+# Documentation is NOT auto-generated in CI. Updating /docs is done locally via
+# the living-docs skill/commands; this gate only validates the structure and
+# reports findings on the PR.
+#
+# Parameterized by `service_slug` and sourced from the shared living-docs package.
 # The caller owns the pull_request trigger; see the README caller snippet.
 
 name: Docs validate (reusable)
@@ -20,31 +22,17 @@ on:
         required: false
         type: string
         default: "develop main"
-    secrets:
-      DOCS_SYNC_TOKEN:
-        description: "PAT/App token scoped to the docs-internal repo. Declared for a uniform secrets interface across the docs reusables; not used by this workflow."
-        required: true
-      ANTHROPIC_API_KEY:
-        description: "Anthropic API key for the Claude CLI used by the auto-docs regeneration step."
-        required: true
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 jobs:
   structure-lint:
     runs-on: ubuntu-latest
-    outputs:
-      # Number of lint findings. Consumed by the auto-docs job to decide
-      # whether the failure is a docs-drift failure worth regenerating.
-      findings: ${{ steps.lint.outputs.findings }}
     steps:
       - uses: actions/checkout@v4
         with:
-          # Check out the PR head branch BY NAME (not the pinned merge SHA) so a
-          # manual "Re-run jobs" picks up the latest tip — including any commit
-          # the auto-docs job pushed — instead of re-validating the stale SHA.
           ref: ${{ github.head_ref }}
           fetch-depth: 0
 
@@ -106,117 +94,9 @@ jobs:
           fi
 
           TOTAL=$(python3 -c "import json; print(json.load(open('/tmp/lint.json'))['summary']['total'])")
-          # Expose the count so auto-docs only fires on real lint drift.
-          echo "findings=$TOTAL" >> "$GITHUB_OUTPUT"
           if [ "$TOTAL" -gt 0 ]; then
             echo "Lint reports $TOTAL finding(s) — failing the job. See PR comment for details."
             exit 1
-          fi
-
-
-  auto-docs:
-    needs: structure-lint
-    # Only when the lint job failed *because of findings* (not an infra failure
-    # like the dependency install dying, which leaves findings empty).
-    if: ${{ failure() && needs.structure-lint.outputs.findings != '' && needs.structure-lint.outputs.findings != '0' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-          fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Anti-loop guard
-        id: guard
-        # If HEAD is already an auto-docs commit, the previous regeneration did
-        # not satisfy the linter. Stop instead of stacking duplicate commits on
-        # every manual re-run — this needs a human.
-        run: |
-          MSG=$(git log -1 --pretty=%B)
-          if echo "$MSG" | grep -q '\[auto-docs\]'; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "HEAD is already an auto-docs commit; skipping regeneration."
-          else
-            echo "skip=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Set up Python
-        if: steps.guard.outputs.skip == 'false'
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        if: steps.guard.outputs.skip == 'false'
-        # Source the deterministic docs engine (gen_docs console command) from the
-        # shared living-docs package instead of the service repo's local install.
-        run: pip install "git+https://github.com/mad-core/engineering-playbooks.git#subdirectory=playbooks/living-docs/package"
-
-      - name: Set up Node
-        if: steps.guard.outputs.skip == 'false'
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Regenerate docs with Claude
-        if: steps.guard.outputs.skip == 'false'
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: |
-          npm install -g @anthropic-ai/claude-code
-          # The gen_docs package was pip-installed above, so its `gen_docs`
-          # console command (and its pyyaml dependency) are already on PATH for
-          # the skill's `gen_docs` / `python3 gen_docs.py` calls.
-          # Ephemeral CI checkout, non-root runner: bypass interactive prompts so
-          # the /living-docs skill can run its scripts and write /docs.
-          # Pin Sonnet: strong enough to produce contract-passing docs, far
-          # cheaper/faster than Opus, and deterministic across CLI versions.
-          claude -p "/living-docs" --model sonnet --dangerously-skip-permissions
-
-      - name: Commit & push regenerated docs
-        if: steps.guard.outputs.skip == 'false'
-        id: commit
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "Claude produced no changes."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            git commit -m "docs: regenerate docs via /living-docs [auto-docs]"
-            git push origin HEAD:${{ github.head_ref }}
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Comment on PR
-        if: steps.guard.outputs.skip == 'false' && steps.commit.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          cat > /tmp/auto-docs-comment.md <<'EOF'
-          <!-- auto-docs-report -->
-          ## 🤖 docs-validate · auto-generación de documentación
-
-          La validación de docs falló, así que regeneré la documentación con `/living-docs` y **commiteé y pusheé los cambios a esta rama** (`${{ github.head_ref }}`).
-
-          ### ⚠️ Acción requerida
-          1. **`git pull --rebase`** en tu rama local antes de seguir. El remoto tiene ahora un commit nuevo del bot; si no lo integras, tu próximo `git push` será rechazado por *non-fast-forward*.
-          2. El check **no pasa a verde solo** (el push lo hizo `GITHUB_TOKEN`, que no re-dispara workflows). Para ponerlo en verde:
-             - **Re-ejecuta el check** desde aquí → **[Re-run jobs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})** (re-valida sobre el commit nuevo), **o**
-             - haz `git pull --rebase` y pushea cualquier cambio (eso dispara una validación fresca).
-
-          🔗 [Ver esta ejecución del workflow](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
-          EOF
-          COMMENT_ID=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
-              --jq '[.[] | select(.body | startswith("<!-- auto-docs-report -->"))][0].id // empty')
-          if [ -n "$COMMENT_ID" ]; then
-            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${COMMENT_ID}" \
-                --field body=@/tmp/auto-docs-comment.md > /dev/null
-          else
-            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file /tmp/auto-docs-comment.md
           fi
 
 
