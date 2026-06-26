@@ -1,0 +1,224 @@
+# Reusable docs sync: mirrors the /docs tree verbatim into the shared docs-internal repository after each merge.
+# Refs: en/technical/agentic-system/knowledge-base/pipeline.md
+#       decisions/0002-tooling-baseline-and-raw-pipeline.md (mad-docs)
+#
+# Ported verbatim from mad (.github/workflows/docs-sync.yml),
+# parameterized by `service_slug`. The caller owns the push trigger; see the
+# README caller snippet.
+
+name: Docs sync → docs-internal /raw (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      service_slug:
+        description: "Service identifier (e.g. my-service). Scopes the mirrored docs under raw/<service_slug>/ and the source:<service_slug> label."
+        required: true
+        type: string
+      push_branch:
+        description: "Branch whose merges trigger the sync. Mirrors the original on.push.branches; the caller owns the trigger, so this documents the intended filter."
+        required: false
+        type: string
+        default: "develop"
+      docs_internal_base:
+        description: "Base branch of the docs-internal repository to target with the sync PR."
+        required: false
+        type: string
+        default: "main"
+    secrets:
+      DOCS_SYNC_TOKEN:
+        description: "PAT/App token scoped to the docs-internal repo (contents:write + pull-requests:write). Used to push the sync branch and open the correlated PR."
+        required: true
+      ANTHROPIC_API_KEY:
+        description: "Anthropic API key. Declared for a uniform secrets interface across the docs reusables; not used by this workflow."
+        required: true
+
+env:
+  SERVICE_SLUG: ${{ inputs.service_slug }}
+  DOCS_INTERNAL_REPO: mad-core/mad-docs
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect /docs changes
+        id: detect
+        run: |
+          if git diff --name-only HEAD^ HEAD | grep -q '^docs/'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No /docs changes — sync will be skipped."
+          fi
+
+      - name: Validate DOCS_SYNC_TOKEN
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          DOCS_SYNC_TOKEN: ${{ secrets.DOCS_SYNC_TOKEN }}
+        run: |
+          if [ -z "$DOCS_SYNC_TOKEN" ]; then
+            echo "::error::DOCS_SYNC_TOKEN secret is required (PAT/App scoped to ${DOCS_INTERNAL_REPO}: contents:write + pull-requests:write)."
+            exit 1
+          fi
+
+      - name: Resolve source PR + COPE id
+        id: ctx
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PR_NUMBER=$(gh api "/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ -z "$PR_NUMBER" ]; then
+            echo "No associated PR found — will sync using commit SHA as fallback."
+            echo "pr_number=" >> "$GITHUB_OUTPUT"
+            echo "pr_title="  >> "$GITHUB_OUTPUT"
+            echo "pr_branch=" >> "$GITHUB_OUTPUT"
+            echo "cope="      >> "$GITHUB_OUTPUT"
+          else
+            PR_INFO=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json title,headRefName)
+            PR_TITLE=$(echo "$PR_INFO" | jq -r .title)
+            PR_BRANCH=$(echo "$PR_INFO" | jq -r .headRefName)
+            COPE=$(printf '%s\n%s\n' "$PR_TITLE" "$PR_BRANCH" | grep -oiE 'cope-[0-9]+' | head -1 | tr '[:lower:]' '[:upper:]' || true)
+            echo "pr_number=$PR_NUMBER"   >> "$GITHUB_OUTPUT"
+            echo "pr_title=$PR_TITLE"     >> "$GITHUB_OUTPUT"
+            echo "pr_branch=$PR_BRANCH"   >> "$GITHUB_OUTPUT"
+            echo "cope=$COPE"             >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout docs-internal
+        if: steps.detect.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.DOCS_INTERNAL_REPO }}
+          token: ${{ secrets.DOCS_SYNC_TOKEN }}
+          path: docs-internal
+          ref: ${{ inputs.docs_internal_base }}
+
+      - name: Compute branch + correlation key
+        id: corr
+        if: steps.detect.outputs.changed == 'true'
+        run: |
+          PR_NUMBER='${{ steps.ctx.outputs.pr_number }}'
+          COPE='${{ steps.ctx.outputs.cope }}'
+          SHA_SHORT="${GITHUB_SHA::8}"
+          if [ -n "$PR_NUMBER" ]; then
+            if [ -n "$COPE" ]; then
+              BRANCH="docs-sync/${SERVICE_SLUG}/pr-${PR_NUMBER}-$(echo "$COPE" | tr '[:upper:]' '[:lower:]')"
+            else
+              BRANCH="docs-sync/${SERVICE_SLUG}/pr-${PR_NUMBER}"
+            fi
+            CORR_KEY="${SERVICE_SLUG}#${PR_NUMBER}"
+          else
+            BRANCH="docs-sync/${SERVICE_SLUG}/commit-${SHA_SHORT}"
+            CORR_KEY="${SERVICE_SLUG}@${SHA_SHORT}"
+          fi
+          echo "branch=$BRANCH"       >> "$GITHUB_OUTPUT"
+          echo "corr_key=$CORR_KEY"   >> "$GITHUB_OUTPUT"
+
+      - name: Mirror docs/ → raw/<service>/
+        if: steps.detect.outputs.changed == 'true'
+        run: |
+          mkdir -p "docs-internal/raw/${SERVICE_SLUG}"
+          rsync -a --delete docs/ "docs-internal/raw/${SERVICE_SLUG}/"
+
+      - name: Ensure labels exist in docs-internal
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_SYNC_TOKEN }}
+        run: |
+          gh label create "docs-sync" --color "0E8A16" --repo "$DOCS_INTERNAL_REPO" 2>/dev/null || true
+          gh label create "source:${SERVICE_SLUG}" --color "5319E7" --repo "$DOCS_INTERNAL_REPO" 2>/dev/null || true
+
+      - name: Commit + push (idempotent)
+        id: commit
+        if: steps.detect.outputs.changed == 'true'
+        working-directory: docs-internal
+        run: |
+          set -euo pipefail
+          git config user.name  "docs-sync-bot"
+          git config user.email "docs-sync-bot@users.noreply.github.com"
+          BRANCH='${{ steps.corr.outputs.branch }}'
+          git checkout -B "$BRANCH"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit — /raw/${SERVICE_SLUG}/ already matches docs/."
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          PR_NUMBER='${{ steps.ctx.outputs.pr_number }}'
+          if [ -n "$PR_NUMBER" ]; then
+            MSG="docs(raw): sync ${SERVICE_SLUG} from ${GITHUB_REPOSITORY}#${PR_NUMBER}"
+          else
+            MSG="docs(raw): sync ${SERVICE_SLUG} from ${GITHUB_REPOSITORY}@${GITHUB_SHA::8}"
+          fi
+          if [ -n "${{ steps.ctx.outputs.cope }}" ]; then
+            MSG="$MSG (${{ steps.ctx.outputs.cope }})"
+          fi
+          git commit -m "$MSG"
+          git push --force-with-lease origin "$BRANCH"
+          echo "skipped=false" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update correlated PR
+        if: steps.detect.outputs.changed == 'true' && steps.commit.outputs.skipped != 'true'
+        working-directory: docs-internal
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          BRANCH='${{ steps.corr.outputs.branch }}'
+          EXISTING=$(gh pr list --repo "$DOCS_INTERNAL_REPO" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          PR_NUMBER='${{ steps.ctx.outputs.pr_number }}'
+          if [ -n "$PR_NUMBER" ]; then
+            SOURCE_LINE="Source-PR: https://github.com/${GITHUB_REPOSITORY}/pull/${PR_NUMBER}"
+          else
+            SOURCE_LINE="Source-Commit: https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          fi
+          COPE='${{ steps.ctx.outputs.cope }}'
+          LINEAR_LINE=""
+          if [ -n "$COPE" ]; then
+            LINEAR_LINE="Linear: ${COPE}"$'\n'
+          fi
+          BODY=$(printf 'Source-Repo: %s\n%s\n%sCorrelation-Key: %s\n\n---\n\nGenerated by `docs-sync` (Stage A — verbatim copy of `docs/`).\nSee `en/technical/agentic-system/knowledge-base/pipeline.md`.' \
+            "${GITHUB_REPOSITORY}" "${SOURCE_LINE}" "${LINEAR_LINE}" '${{ steps.corr.outputs.corr_key }}')
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --repo "$DOCS_INTERNAL_REPO" --body "$BODY"
+          else
+            if [ -n "$COPE" ]; then
+              TITLE="[${COPE}] sync /raw/${SERVICE_SLUG} from ${GITHUB_REPOSITORY}"
+              [ -n "$PR_NUMBER" ] && TITLE="${TITLE}#${PR_NUMBER}"
+            else
+              TITLE="[docs-sync] sync /raw/${SERVICE_SLUG} from ${GITHUB_REPOSITORY}"
+              [ -n "$PR_NUMBER" ] && TITLE="${TITLE}#${PR_NUMBER}"
+            fi
+            gh pr create \
+              --repo "$DOCS_INTERNAL_REPO" \
+              --base "${{ inputs.docs_internal_base }}" \
+              --head "$BRANCH" \
+              --title "$TITLE" \
+              --body "$BODY" \
+              --label docs-sync \
+              --label "source:${SERVICE_SLUG}"
+          fi
+
+      - name: Cross-link back-comment on source PR
+        if: >
+          steps.detect.outputs.changed == 'true' &&
+          steps.ctx.outputs.pr_number != '' &&
+          steps.commit.outputs.skipped != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh pr comment "${{ steps.ctx.outputs.pr_number }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --body "Docs sync → \`${DOCS_INTERNAL_REPO}\` on branch \`${{ steps.corr.outputs.branch }}\`."
