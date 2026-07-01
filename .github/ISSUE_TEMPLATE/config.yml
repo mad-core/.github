@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (mad)
+    url: https://github.com/mad-core/mad/security/advisories/new
+    about: >
+      Do not open a public issue for security problems. Use GitHub private
+      vulnerability reporting on the affected repository. This link is for the
+      `mad` service; for any other repo, use that repo's Security tab →
+      "Report a vulnerability".

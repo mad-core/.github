@@ -1,0 +1,81 @@
+name: Bug report
+description: Report a defect so it can be reproduced and fixed (often by an AI coding agent).
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing a bug. Issues in this org are frequently picked up and
+        resolved by AI coding agents, so the more precise and machine-actionable
+        your report is, the faster it gets fixed. Prefer exact commands, exact
+        output, and exact versions over prose.
+
+  - type: checkboxes
+    id: duplicates
+    attributes:
+      label: Pre-flight
+      options:
+        - label: I searched existing issues (open and closed) and this is not a duplicate.
+          required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: The actual behavior you observed.
+      placeholder: e.g. `mad serve` exits with a 500 on the first SSE event.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      description: The behavior you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: >
+        Exact, copy-pasteable commands and inputs that trigger the bug, starting
+        from a clean state. A minimal reproduction is the single most useful thing
+        you can provide.
+      placeholder: |
+        1. pip install mad-bros==<version>
+        2. mad serve --port 8080
+        3. curl -N http://localhost:8080/<endpoint>
+        4. Observe: <what goes wrong>
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: >
+        OS, Python version (`python --version`), and package version
+        (`pip show mad-bros`). Include anything else relevant (container, arch).
+      placeholder: |
+        - OS: macOS 15.2 (arm64)
+        - Python: 3.11.9
+        - mad-bros: (paste output of `pip show mad-bros`)
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: >
+        Paste relevant log output, tracebacks, or error messages. For `mad`, the
+        session JSONL and SSE stream logs are especially useful — include the
+        correlated lines around the failure.
+      render: shell
+    validations:
+      required: false

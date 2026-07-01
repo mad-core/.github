@@ -1,0 +1,55 @@
+name: Feature request
+description: Propose a change or new capability, specified so an agent could implement it.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A good feature request in this org reads like a good agent prompt: a clear
+        problem, a concrete proposal, and acceptance criteria precise enough that
+        an AI coding agent could implement against them and know when it is done.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: >
+        What problem or unmet need is this solving? Describe the concrete situation
+        and who is affected — not the solution yet.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: >
+        What should change? Be specific about behavior, interfaces, commands, or
+        API surface where you can.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches you weighed and why you did not choose them.
+    validations:
+      required: false
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: >
+        A checklist of testable, unambiguous conditions that must all hold for this
+        to be considered done. Write them so an agent can implement against them and
+        verify completion (observable behavior, exact commands, expected output).
+      value: |
+        - [ ] Given <precondition>, when <action>, then <observable result>.
+        - [ ] `<command>` produces <expected output / exit code>.
+        - [ ] Documented in `/docs` (regenerated, not hand-edited) where applicable.
+        - [ ] Covered by tests.
+    validations:
+      required: true
