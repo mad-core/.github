@@ -34,7 +34,7 @@ the approach before code is written.
 
 Set up and validate your change locally before opening a PR. Conventions vary
 per repo — always check the repo's `README.md` and `CLAUDE.md` first. For the
-flagship service, [`mad`](https://github.com/mad-core/mad):
+flagship service, [`mad-edge`](https://github.com/mad-core/mad-edge):
 
 ```bash
 make install   # create the venv + install the package (editable) with dev deps

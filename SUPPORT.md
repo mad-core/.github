@@ -7,8 +7,10 @@ organization. Here's where to get help.
 
 Open an **issue** on the relevant repository:
 
-- [`mad`](https://github.com/mad-core/mad/issues) — the self-hosted service
-  (`mad-bros` on PyPI).
+- [`mad-edge`](https://github.com/mad-core/mad-edge/issues) — the self-hosted service
+  (`mad-edge` on PyPI, formerly `mad-bros`).
+- [`mad-cli`](https://github.com/mad-core/mad-cli/issues) — the operator CLI
+  (`mad-cli` on PyPI).
 - [`engineering-playbooks`](https://github.com/mad-core/engineering-playbooks/issues)
   — Claude Code plugins and the `gen_docs` docs engine.
 - [`.github`](https://github.com/mad-core/.github/issues) — shared reusable
@@ -22,8 +24,8 @@ For anything larger than a small fix, see
 
 For "how do I...?" questions, start with the project's own documentation:
 
-- [`mad`'s `README.md`](https://github.com/mad-core/mad#readme) covers install
-  (`pip install mad-bros`), running the service, and the HTTP + SSE API, and
+- [`mad-edge`'s `README.md`](https://github.com/mad-core/mad-edge#readme) covers install
+  (`pip install mad-edge`), running the service, and the HTTP + SSE API, and
   links to the generated `/docs` tree and the ADRs for deeper detail.
 - Other repos' `README.md` files cover their own setup and usage.
 
