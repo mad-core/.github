@@ -16,7 +16,7 @@ uses: mad-core/.github/.github/workflows/<name>@main
 | [`.github/workflows/docs-sync.reusable.yml`](.github/workflows/docs-sync.reusable.yml) | After merge, mirrors the `/docs` tree verbatim into the shared `docs-internal` repo under `raw/<service_slug>/` via a correlated PR. |
 
 Both are parameterized by `service_slug` and ported from
-[`mad`](https://github.com/mad-core/mad).
+[`mad-edge`](https://github.com/mad-core/mad-edge).
 They source the deterministic docs engine (the `gen_docs` console command) and
 the `/living-docs` skill from
 [`engineering-playbooks`](https://github.com/mad-core/engineering-playbooks)

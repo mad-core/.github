@@ -6,15 +6,16 @@
 
 **An AI-first organization.** Every repo here is developed and maintained by AI coding agents (Claude Code), with humans steering direction and reviewing the work.
 
-[![mad on PyPI](https://img.shields.io/pypi/v/mad-bros?label=mad-bros&logo=pypi&logoColor=white)](https://pypi.org/project/mad-bros/)
-[![Python](https://img.shields.io/pypi/pyversions/mad-bros?logo=python&logoColor=white)](https://pypi.org/project/mad-bros/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/mad-core/mad/blob/main/LICENSE)
+[![mad-edge on PyPI](https://img.shields.io/pypi/v/mad-edge?label=mad-edge&logo=pypi&logoColor=white)](https://pypi.org/project/mad-edge/)
+[![mad-cli on PyPI](https://img.shields.io/pypi/v/mad-cli?label=mad-cli&logo=pypi&logoColor=white)](https://pypi.org/project/mad-cli/)
+[![Python](https://img.shields.io/pypi/pyversions/mad-edge?logo=python&logoColor=white)](https://pypi.org/project/mad-edge/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/mad-core/mad-edge/blob/main/LICENSE)
 
 </div>
 
 ---
 
-## Meet [`mad`](https://github.com/mad-core/mad) — **M**ulti **A**gent **D**evelop
+## Meet [`mad`](https://github.com/mad-core/mad-edge) — **M**ulti **A**gent **D**evelop
 
 A self-hosted **infrastructure layer** for running coding agents. `mad` provisions an isolated workspace, clones a GitHub repository into it, and launches an external coding agent against the code — then streams every line of the agent's stdout to you as `agent.output` Server-Sent Events, per session.
 
@@ -28,9 +29,13 @@ A self-hosted **infrastructure layer** for running coding agents. `mad` provisio
 ### Try it
 
 ```bash
-pip install mad-bros     # distribution: mad-bros · console script: mad
-mad serve                # HTTP + SSE API on 0.0.0.0:8000
+pip install mad-edge     # distribution: mad-edge · console script: mad-edge
+mad-edge serve           # HTTP + SSE API on 0.0.0.0:8000
 ```
+
+Prefer a guided, containerized setup? [`mad-cli`](https://github.com/mad-core/mad-cli)
+gives you the `mad` command: `pip install mad-cli`, then `mad install` walks you through
+provisioning a mad-edge container end to end.
 
 Then create a session (provisions a workspace, clones a repo), send it a prompt, and stream the results:
 
@@ -50,7 +55,8 @@ curl -N http://localhost:8000/v1/events/stream   # live agent.output events
 
 | Repository | What it is |
 |---|---|
-| [**`mad`**](https://github.com/mad-core/mad) | The flagship. Self-hosted infrastructure that provisions isolated workspaces and launches coding agents against a cloned repo, streaming their output over SSE. Published on PyPI as [`mad-bros`](https://pypi.org/project/mad-bros/). |
+| [**`mad-edge`**](https://github.com/mad-core/mad-edge) | The flagship. Self-hosted infrastructure that provisions isolated workspaces and launches coding agents against a cloned repo, streaming their output over SSE. Published on PyPI as [`mad-edge`](https://pypi.org/project/mad-edge/) (formerly `mad-bros`). |
+| [**`mad-cli`**](https://github.com/mad-core/mad-cli) | The operator CLI (`pip install mad-cli`, command `mad`). Guided onboarding (`mad install`), container lifecycle, instance inventory, API-key and version management for mad-edge deployments. |
 | [**`engineering-playbooks`**](https://github.com/mad-core/engineering-playbooks) | Cross-cutting engineering playbooks packaged as Claude Code plugins, discoverable via a plugin marketplace. Includes `living-docs` — a deterministic docs engine (`gen_docs`) plus skills that keep `/docs` trees generated from code. |
 | [**`.github`**](https://github.com/mad-core/.github) | Org-level community health files and shared reusable GitHub Actions workflows: `docs-validate` (a docs quality gate on PRs) and `docs-sync` (mirrors `/docs` into an internal docs repo after merge). |
 
