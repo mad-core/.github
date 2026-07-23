@@ -2,7 +2,7 @@
 
 Thanks for your interest in contributing! This document is an **org-wide
 default** for the [`mad-core`](https://github.com/mad-core) organization. It
-applies to all public repos (`mad`, `engineering-playbooks`, `.github`, ...)
+applies to all public repos (`mad`, `.github`, ...)
 unless a repo ships its own `CONTRIBUTING.md`, which takes precedence.
 
 ## An AI-first organization
@@ -51,8 +51,8 @@ Expectations for any change:
   **generated from the code** by the living-docs engine — editing them directly
   will be overwritten and will fail the docs quality gate. To change docs,
   change the code (and its docstrings/contracts) and let the
-  [`living-docs`](https://github.com/mad-core/engineering-playbooks) flow
-  regenerate them. See each repo's docs manifest for the flow.
+  `living-docs` flow (private `engineering-playbooks` repo) regenerate
+  them. See each repo's docs manifest for the flow.
 - **Keep `README.md`, ADRs, and other hand-authored docs** up to date when your
   change affects them — those are *not* generated.
 

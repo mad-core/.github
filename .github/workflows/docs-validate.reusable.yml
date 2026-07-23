@@ -22,6 +22,10 @@ on:
         required: false
         type: string
         default: "develop main"
+    secrets:
+      ENGINEERING_PLAYBOOKS_TOKEN:
+        description: "Token with read access to the private mad-core/engineering-playbooks repo, used to install the living-docs package (gen_docs)."
+        required: true
 
 permissions:
   contents: read
@@ -44,7 +48,10 @@ jobs:
       - name: Install dependencies
         # Source the deterministic docs engine (gen_docs console command) from the
         # shared living-docs package instead of the service repo's local install.
-        run: pip install "git+https://github.com/mad-core/engineering-playbooks.git#subdirectory=playbooks/living-docs/package"
+        # engineering-playbooks is private, so the clone needs an authenticated URL.
+        env:
+          ENGINEERING_PLAYBOOKS_TOKEN: ${{ secrets.ENGINEERING_PLAYBOOKS_TOKEN }}
+        run: pip install "git+https://x-access-token:${ENGINEERING_PLAYBOOKS_TOKEN}@github.com/mad-core/engineering-playbooks.git#subdirectory=playbooks/living-docs/package"
 
       - name: Run docs structure linter
         id: lint

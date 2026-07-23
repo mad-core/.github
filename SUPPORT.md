@@ -11,8 +11,6 @@ Open an **issue** on the relevant repository:
   (`mad-edge` on PyPI, formerly `mad-bros`).
 - [`mad-cli`](https://github.com/mad-core/mad-cli/issues) — the operator CLI
   (`mad-cli` on PyPI).
-- [`engineering-playbooks`](https://github.com/mad-core/engineering-playbooks/issues)
-  — Claude Code plugins and the `gen_docs` docs engine.
 - [`.github`](https://github.com/mad-core/.github/issues) — shared reusable
   workflows and org defaults.
 

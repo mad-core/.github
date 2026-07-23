@@ -13,7 +13,6 @@ repos unless a repo ships its own `SECURITY.md`, which takes precedence.
 |---|---|---|
 | [`mad-edge`](https://github.com/mad-core/mad-edge) | `mad-edge` (PyPI, formerly `mad-bros`) | Latest `0.x` release only |
 | [`mad-cli`](https://github.com/mad-core/mad-cli) | `mad-cli` (PyPI) | Latest `0.x` release only |
-| [`engineering-playbooks`](https://github.com/mad-core/engineering-playbooks) | `gen_docs` | Latest release only |
 
 Older `0.x` releases do not receive backported security fixes — please upgrade
 to the latest release to pick up patches.

@@ -57,7 +57,6 @@ curl -N http://localhost:8000/v1/events/stream   # live agent.output events
 |---|---|
 | [**`mad-edge`**](https://github.com/mad-core/mad-edge) | The flagship. Self-hosted infrastructure that provisions isolated workspaces and launches coding agents against a cloned repo, streaming their output over SSE. Published on PyPI as [`mad-edge`](https://pypi.org/project/mad-edge/) (formerly `mad-bros`). |
 | [**`mad-cli`**](https://github.com/mad-core/mad-cli) | The operator CLI (`pip install mad-cli`, command `mad`). Guided onboarding (`mad install`), container lifecycle, instance inventory, API-key and version management for mad-edge deployments. |
-| [**`engineering-playbooks`**](https://github.com/mad-core/engineering-playbooks) | Cross-cutting engineering playbooks packaged as Claude Code plugins, discoverable via a plugin marketplace. Includes `living-docs` — a deterministic docs engine (`gen_docs`) plus skills that keep `/docs` trees generated from code. |
 | [**`.github`**](https://github.com/mad-core/.github) | Org-level community health files and shared reusable GitHub Actions workflows: `docs-validate` (a docs quality gate on PRs) and `docs-sync` (mirrors `/docs` into an internal docs repo after merge). |
 
 <div align="center">

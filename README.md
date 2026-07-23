@@ -18,9 +18,8 @@ uses: mad-core/.github/.github/workflows/<name>@main
 Both are parameterized by `service_slug` and ported from
 [`mad-edge`](https://github.com/mad-core/mad-edge).
 They source the deterministic docs engine (the `gen_docs` console command) and
-the `/living-docs` skill from
-[`engineering-playbooks`](https://github.com/mad-core/engineering-playbooks)
-(`playbooks/living-docs`).
+the `/living-docs` skill from `engineering-playbooks` (private repo,
+`playbooks/living-docs`).
 
 ### Interface
 
@@ -28,8 +27,10 @@ Each reusable declares:
 
 - **inputs** — `service_slug` (required), plus sane-default branch inputs that
   mirror the values the originals hardcoded.
-- **secrets** — `DOCS_SYNC_TOKEN` (required) and `ANTHROPIC_API_KEY` (required),
-  a uniform interface so the same `secrets:` block works for both reusables.
+- **secrets** — `DOCS_SYNC_TOKEN` (required) and `ANTHROPIC_API_KEY` (required)
+  on both reusables, plus `ENGINEERING_PLAYBOOKS_TOKEN` (required) on
+  `docs-validate` only — a read token for the private `engineering-playbooks`
+  repo, used to install the `living-docs` package.
 
 ## Caller snippets
 
@@ -54,6 +55,7 @@ jobs:
     secrets:
       DOCS_SYNC_TOKEN: ${{ secrets.DOCS_SYNC_TOKEN }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ENGINEERING_PLAYBOOKS_TOKEN: ${{ secrets.ENGINEERING_PLAYBOOKS_TOKEN }}
 ```
 
 ### `.github/workflows/docs-sync.yml`
