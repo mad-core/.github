@@ -1,66 +1,80 @@
 <div align="center">
 
-# mad-core
+# mad — **M**ulti **A**gent **D**evelop
 
-### That's mad! Software, built by agents.
+### Your server runs coding agents while you do something else. You direct them from Claude.
 
-**An AI-first organization.** Every repo here is developed and maintained by AI coding agents (Claude Code), with humans steering direction and reviewing the work.
+`mad` is self-hosted infrastructure for autonomous coding agents. From Claude Code on your PC — over MCP —
+you point a **mad** at a GitHub repo, queue and prioritize tasks, and set its working hours. Then you walk away.
+On your server, agents (Claude Code today, plus an `opencode` provider) execute each task in an isolated Docker
+container and stream every line of output back live as `agent.output` SSE events. If a run hits your Claude
+Pro/Max usage window, mad waits for the reset and resumes exactly where it left off.
 
-[![mad-edge on PyPI](https://img.shields.io/pypi/v/mad-edge?label=mad-edge&logo=pypi&logoColor=white)](https://pypi.org/project/mad-edge/)
 [![mad-cli on PyPI](https://img.shields.io/pypi/v/mad-cli?label=mad-cli&logo=pypi&logoColor=white)](https://pypi.org/project/mad-cli/)
+[![mad-edge on PyPI](https://img.shields.io/pypi/v/mad-edge?label=mad-edge&logo=pypi&logoColor=white)](https://pypi.org/project/mad-edge/)
 [![Python](https://img.shields.io/pypi/pyversions/mad-edge?logo=python&logoColor=white)](https://pypi.org/project/mad-edge/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/mad-core/mad-edge/blob/main/LICENSE)
 
 </div>
 
----
+## Get a mad running
 
-## Meet [`mad`](https://github.com/mad-core/mad-edge) — **M**ulti **A**gent **D**evelop
-
-A self-hosted **infrastructure layer** for running coding agents. `mad` provisions an isolated workspace, clones a GitHub repository into it, and launches an external coding agent against the code — then streams every line of the agent's stdout to you as `agent.output` Server-Sent Events, per session.
-
-- **Isolated by design** — each session gets its own workspace, its own agent process, and its own event stream.
-- **Runs many at once** — multiple parallel sessions, no shared state between them.
-- **Bring your own agent** — Claude Code CLI today, plus an `opencode` provider.
-- **Infrastructure, not an orchestrator** — `mad` launches agents and reports what they do. It does **not** parse tool calls, execute tools, or manage a conversation loop. That belongs to the agent's own harness.
-
-> Status: early days — `0.x`. The HTTP + SSE surface is stable enough to build clients against; scope is deliberately small and honest about it.
-
-### Try it
+**1 · On your server** (Docker + Compose v2, Python ≥ 3.11) — install [`mad-cli` from PyPI](https://pypi.org/project/mad-cli/):
 
 ```bash
-pip install mad-edge     # distribution: mad-edge · console script: mad-edge
-mad-edge serve           # HTTP + SSE API on 0.0.0.0:8000
+pip install mad-cli
+mad install     # guided setup: checks Docker, asks for name/port/tokens, starts the container
+mad status      # confirm it's healthy   (also: mad list, mad logs)
 ```
 
-Prefer a guided, containerized setup? [`mad-cli`](https://github.com/mad-core/mad-cli)
-gives you the `mad` command: `pip install mad-cli`, then `mad install` walks you through
-provisioning a mad-edge container end to end.
-
-Then create a session (provisions a workspace, clones a repo), send it a prompt, and stream the results:
+**2 · On your PC** (same network) — plug it into Claude Code:
 
 ```bash
-curl -N http://localhost:8000/v1/events/stream   # live agent.output events
+claude mcp add --transport http mad http://<server-ip>:8080/mcp
 ```
 
----
+**3 · Delegate.** Ask Claude to create a session on your repo, enqueue tasks, and set a work schedule — your mad takes it from there.
 
-## How we build
+```
+Claude Code (your PC)  ──MCP──▶  mad (your server)  ──▶  Docker sandbox  ──▶  coding agent
+          ▲                                                                       │
+          └──────────────  agent.output · every line · live SSE  ─────────────────┘
+```
 
-`mad-core` is **AI-first**: the day-to-day writing and maintenance of these repositories is done by AI coding agents (Claude Code), working from issues and conventions checked into each repo. Humans set the direction, define the guardrails, and review every change before it merges. The tooling below exists to make that model repeatable and safe.
+Want more mads on one server? Each is an isolated Compose project with its own GitHub identity and its own Claude account:
 
----
+```bash
+mad install --name staging --port 8081
+```
 
-## Repositories
+Prefer the bare runtime, no container? Install [`mad-edge` from PyPI](https://pypi.org/project/mad-edge/):
 
-| Repository | What it is |
+```bash
+pip install mad-edge
+mad-edge serve      # HTTP + SSE API on 0.0.0.0:8000
+```
+
+> Status: `0.x` — early, deliberately small in scope, MIT licensed.
+
+## What you can do
+
+- **Delegate real work** — sessions bound to a GitHub repo, a prioritized task queue, and work schedules, all from Claude Code via MCP.
+- **Watch every line, live** — the agent's full output streams back as `agent.output` Server-Sent Events.
+- **Outlast rate limits** — if a run hits your Claude Pro/Max token window, mad waits for the reset and resumes the exact same conversation.
+- **Run a fleet** — each mad is an isolated container with its own GitHub identity and its own Claude account.
+
+## How this org works
+
+**mad-core is AI-first.** Every repo here is written and maintained by Claude Code agents, with humans steering direction and reviewing every merge.
+
+| Repo | What it is |
 |---|---|
-| [**`mad-edge`**](https://github.com/mad-core/mad-edge) | The flagship. Self-hosted infrastructure that provisions isolated workspaces and launches coding agents against a cloned repo, streaming their output over SSE. Published on PyPI as [`mad-edge`](https://pypi.org/project/mad-edge/) (formerly `mad-bros`). |
-| [**`mad-cli`**](https://github.com/mad-core/mad-cli) | The operator CLI (`pip install mad-cli`, command `mad`). Guided onboarding (`mad install`), container lifecycle, instance inventory, API-key and version management for mad-edge deployments. |
-| [**`.github`**](https://github.com/mad-core/.github) | Org-level community health files and shared reusable GitHub Actions workflows: `docs-validate` (a docs quality gate on PRs) and `docs-sync` (mirrors `/docs` into an internal docs repo after merge). |
+| [**`mad-edge`**](https://github.com/mad-core/mad-edge) | The runtime: sessions, task queue, scheduling, `agent.output` SSE stream, rate-limit wait-and-resume. Providers: Claude Code, opencode. |
+| [**`mad-cli`**](https://github.com/mad-core/mad-cli) | Operator CLI (`mad`): guided install, container lifecycle, keys, updates. |
+| [**`.github`**](https://github.com/mad-core/.github) | Org community files and shared reusable GitHub Actions workflows. |
 
 <div align="center">
 
-Built with agents. Reviewed by humans.
+**That's mad! Software, built by agents.**
 
 </div>
