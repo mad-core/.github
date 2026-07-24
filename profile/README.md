@@ -4,11 +4,17 @@
 
 ### Your server runs coding agents while you do something else. You direct them from Claude.
 
-`mad` is self-hosted infrastructure for autonomous coding agents. From Claude Code on your PC — over MCP —
-you point a **mad** at a GitHub repo, queue and prioritize tasks, and set its working hours. Then you walk away.
-On your server, agents (Claude Code today, plus an `opencode` provider) execute each task in an isolated Docker
-container and stream every line of output back live as `agent.output` SSE events. If a run hits your Claude
-Pro/Max usage window, mad waits for the reset and resumes exactly where it left off.
+</div>
+
+`mad` is self-hosted infrastructure for autonomous coding agents:
+
+- 🎯 **Delegate real work** — from Claude Code on your PC, over MCP: sessions bound to a GitHub repo, a prioritized task queue, work schedules. Then you walk away.
+- 🤖 **Agents on your server** — Claude Code today, plus an `opencode` provider, each run executing inside an isolated Docker container.
+- 📡 **Watch every line, live** — the agent's full output streams back as `agent.output` Server-Sent Events.
+- ⏳ **Outlast rate limits** — hit your Claude Pro/Max usage window and mad waits for the reset, then resumes the exact same conversation.
+- 🚢 **Run a fleet** — each mad is an isolated container with its own GitHub identity and its own Claude account.
+
+<div align="center">
 
 [![mad-cli on PyPI](https://img.shields.io/pypi/v/mad-cli?label=mad-cli&logo=pypi&logoColor=white)](https://pypi.org/project/mad-cli/)
 [![mad-edge on PyPI](https://img.shields.io/pypi/v/mad-edge?label=mad-edge&logo=pypi&logoColor=white)](https://pypi.org/project/mad-edge/)
@@ -35,11 +41,12 @@ claude mcp add --transport http mad http://<server-ip>:8080/mcp
 
 **3 · Delegate.** Ask Claude to create a session on your repo, enqueue tasks, and set a work schedule — your mad takes it from there.
 
-```
-Claude Code (your PC)  ──MCP──▶  mad (your server)  ──▶  Docker sandbox  ──▶  coding agent
-          ▲                                                                       │
-          └──────────────  agent.output · every line · live SSE  ─────────────────┘
-```
+The flow, end to end:
+
+1. 🖥️ **Claude Code (your PC)** — sends sessions, tasks and schedules over MCP
+2. 🛰️ **mad (your server)** — queues them and launches each run
+3. 📦 **Docker sandbox** — every run isolated in its own container
+4. 🤖 **Coding agent** — does the work; every line streams back live as `agent.output` SSE
 
 Want more mads on one server? Each is an isolated Compose project with its own GitHub identity and its own Claude account:
 
@@ -55,13 +62,6 @@ mad-edge serve      # HTTP + SSE API on 0.0.0.0:8000
 ```
 
 > Status: `0.x` — early, deliberately small in scope, MIT licensed.
-
-## What you can do
-
-- **Delegate real work** — sessions bound to a GitHub repo, a prioritized task queue, and work schedules, all from Claude Code via MCP.
-- **Watch every line, live** — the agent's full output streams back as `agent.output` Server-Sent Events.
-- **Outlast rate limits** — if a run hits your Claude Pro/Max token window, mad waits for the reset and resumes the exact same conversation.
-- **Run a fleet** — each mad is an isolated container with its own GitHub identity and its own Claude account.
 
 ## How this org works
 
